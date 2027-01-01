@@ -51,3 +51,14 @@ class FetchStatsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FormatComparisonTest(unittest.TestCase):
+    def test_marks_higher_value(self):
+        a = {"login": "a", "followers": 10, "following": 1, "public_repos": 2,
+             "total_stars": 3, "total_forks": 0}
+        b = {"login": "b", "followers": 5, "following": 1, "public_repos": 9,
+             "total_stars": 3, "total_forks": 1}
+        text = app.format_comparison(a, b)
+        self.assertIn("Followers: 10 *  vs  5", text)
+        self.assertIn("Public repos: 2  vs  9 *", text)
