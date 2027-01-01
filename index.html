@@ -107,6 +107,24 @@ function copyMarkdown() {
   });
 }
 
+function describeEvent(event) {
+  const repo = event.repo ? event.repo.name : "";
+  const when = new Date(event.created_at).toLocaleDateString("en-GB",
+    { day: "numeric", month: "short" });
+  const labels = {
+    PushEvent: "Pushed to",
+    CreateEvent: "Created",
+    PullRequestEvent: "Pull request in",
+    IssuesEvent: "Issue in",
+    IssueCommentEvent: "Commented in",
+    WatchEvent: "Starred",
+    ForkEvent: "Forked",
+    ReleaseEvent: "Released in",
+    PublicEvent: "Made public",
+  };
+  return `${labels[event.type] || event.type} ${repo} · ${when}`;
+}
+
 async function fetchProfile(name) {
   const user = await getJSON(`${API}/users/${encodeURIComponent(name)}`);
   const repos = await getJSON(
@@ -161,6 +179,16 @@ async function lookup() {
     const joined = new Date(user.created_at).toLocaleDateString("en-GB",
       { day: "numeric", month: "short", year: "numeric" });
 
+    let activityHtml = "";
+    try {
+      const events = await getJSON(
+        `${API}/users/${encodeURIComponent(name)}/events/public?per_page=5`);
+      if (events.length) {
+        activityHtml = `<div class="card"><b>Recent public activity</b>
+          <ul>${events.map(e => `<li>${esc(describeEvent(e))}</li>`).join("")}</ul></div>`;
+      }
+    } catch (err) { /* activity is optional */ }
+
     let compareHtml = "";
     if (compareName && compareName.toLowerCase() !== name.toLowerCase()) {
       compareHtml = compareCard(profile, await fetchProfile(compareName));
@@ -186,6 +214,7 @@ async function lookup() {
         <div><b>${stars}</b><span>Total stars</span></div>
       </div>
       ${compareHtml}
+      ${activityHtml}
       <div class="card">
         <b>Top repositories</b>
         <ul>${top.map(r =>
