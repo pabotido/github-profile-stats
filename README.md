@@ -55,6 +55,13 @@ Bản desktop chạy bằng `python app.py` (chỉ dùng thư viện chuẩn c�
 Questions or problems: open an issue, or ask in
 [Discussions](https://github.com/pabotido/github-profile-stats/discussions).
 
+## Contributors
+
+Thanks to everyone who helps improve this tool:
+
+- [@pabotido](https://github.com/pabotido) — author
+- [@phudau-lab](https://github.com/phudau-lab) — contributor
+
 ## License
 
 MIT
