@@ -16,11 +16,11 @@
   button { padding: 10px 18px; border-radius: 8px; border: 0; cursor: pointer;
            background: #238636; color: #fff; font-size: 16px; }
   button.secondary { background: #21262d; border: 1px solid #30363d; }
-  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
           padding: 16px; margin-top: 16px; }
   .head { display: flex; gap: 14px; align-items: center; }
   img { width: 64px; height: 64px; border-radius: 50%; }
-  .muted { color: #8b949e; }
+  .muted { color: var(--muted); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
   .stats b { display: block; font-size: 20px; }
   .stats span { color: #8b949e; font-size: 12px; }
@@ -32,14 +32,17 @@
   .bar { background: #21262d; border-radius: 6px; height: 10px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: #238636; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 8px; text-align: right; border-bottom: 1px solid #30363d; }
-  th:first-child, td:first-child { text-align: left; color: #8b949e; }
+  th, td { padding: 8px; text-align: right; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; color: var(--muted); }
   td.win { color: #3fb950; font-weight: bold; }
 </style>
 </head>
 <body>
 <main>
   <h1>GitHub Profile Stats</h1>
+  <div class="row" style="margin-bottom:12px">
+    <button class="secondary" onclick="toggleTheme()" id="themeBtn">Light theme</button>
+  </div>
   <p>Look up any GitHub user. Data comes live from the
      <a href="https://docs.github.com/en/rest">GitHub REST API</a> — no token needed.</p>
   <div class="row">
@@ -88,6 +91,21 @@ function copyLink() {
 }
 
 let lastProfile = null;
+
+function applyTheme(light) {
+  document.body.classList.toggle("light", light);
+  document.getElementById("themeBtn").textContent = light ? "Dark theme" : "Light theme";
+  try { localStorage.setItem("gps-theme", light ? "light" : "dark"); } catch (err) {}
+}
+function toggleTheme() {
+  applyTheme(!document.body.classList.contains("light"));
+}
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem("gps-theme"); } catch (err) {}
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+  applyTheme(saved ? saved === "light" : prefersLight);
+})();
 
 function copyMarkdown() {
   const status = document.getElementById("status");
