@@ -34,10 +34,13 @@ def fetch_stats(username):
     return {
         "login": user["login"],
         "name": user.get("name") or user["login"],
+        "joined": user.get("created_at", "")[:10],
+        "location": user.get("location") or "",
         "followers": user["followers"],
         "following": user["following"],
         "public_repos": user["public_repos"],
         "total_stars": sum(r["stargazers_count"] for r in own),
+        "total_forks": sum(r.get("forks_count", 0) for r in own),
         "top_repos": [(r["name"], r["stargazers_count"]) for r in top],
         "languages": sorted(languages.items(), key=lambda kv: -kv[1]),
     }
@@ -46,9 +49,10 @@ def fetch_stats(username):
 def format_stats(stats):
     lines = [
         f"{stats['name']} (@{stats['login']})",
+        f"Joined: {stats['joined']}" + (f"    {stats['location']}" if stats["location"] else ""),
         "",
         f"Followers: {stats['followers']}    Following: {stats['following']}",
-        f"Public repos: {stats['public_repos']}    Total stars: {stats['total_stars']}",
+        f"Public repos: {stats['public_repos']}    Total stars: {stats['total_stars']}    Forks: {stats['total_forks']}",
         "",
         "Top repositories:",
     ]
