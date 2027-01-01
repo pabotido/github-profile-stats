@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Profile Stats</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3;
+         margin: 0; display: flex; justify-content: center; padding: 24px; }
+  main { width: 100%; max-width: 560px; }
+  h1 { font-size: 22px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #30363d;
+          background: #161b22; color: inherit; font-size: 16px; }
+  button { padding: 10px 18px; border-radius: 8px; border: 0; cursor: pointer;
+           background: #238636; color: #fff; font-size: 16px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+          padding: 16px; margin-top: 16px; }
+  .head { display: flex; gap: 14px; align-items: center; }
+  img { width: 64px; height: 64px; border-radius: 50%; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stats b { display: block; font-size: 20px; }
+  .stats span { color: #8b949e; font-size: 12px; }
+  li { margin: 6px 0; }
+  a { color: #58a6ff; text-decoration: none; }
+  #status { color: #8b949e; min-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GitHub Profile Stats</h1>
+  <p>Look up any GitHub user. Data comes live from the
+     <a href="https://docs.github.com/en/rest">GitHub REST API</a> — no token needed.</p>
+  <div class="row">
+    <input id="username" value="pabotido" placeholder="GitHub username"
+           onkeydown="if (event.key === 'Enter') lookup()">
+    <button onclick="lookup()">Look up</button>
+  </div>
+  <p id="status"></p>
+  <div id="result"></div>
+</main>
+<script>
+const API = "https://api.github.com";
+
+async function getJSON(url) {
+  const res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
+  if (res.status === 404) throw new Error("User not found.");
+  if (res.status === 403) throw new Error("GitHub API rate limit reached, try again later.");
+  if (!res.ok) throw new Error("GitHub API error: " + res.status);
+  return res.json();
+}
+
+async function lookup() {
+  const name = document.getElementById("username").value.trim();
+  const status = document.getElementById("status");
+  const result = document.getElementById("result");
+  if (!name) return;
+  status.textContent = "Loading…";
+  result.innerHTML = "";
+  try {
+    const user = await getJSON(`${API}/users/${encodeURIComponent(name)}`);
+    const repos = await getJSON(
+      `${API}/users/${encodeURIComponent(name)}/repos?per_page=100&sort=updated`);
+    const own = repos.filter(r => !r.fork);
+    const stars = own.reduce((sum, r) => sum + r.stargazers_count, 0);
+    const top = [...own].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 5);
+    const langs = {};
+    own.forEach(r => { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
+    const langText = Object.entries(langs).sort((a, b) => b[1] - a[1])
+      .map(([l, n]) => `${l} (${n})`).join(", ") || "—";
+
+    result.innerHTML = `
+      <div class="card">
+        <div class="head">
+          <img src="${user.avatar_url}" alt="">
+          <div>
+            <b>${user.name || user.login}</b><br>
+            <a href="${user.html_url}">@${user.login}</a>
+            ${user.bio ? `<br>${user.bio}` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="card stats">
+        <div><b>${user.followers}</b><span>Followers</span></div>
+        <div><b>${user.following}</b><span>Following</span></div>
+        <div><b>${user.public_repos}</b><span>Public repos</span></div>
+        <div><b>${stars}</b><span>Total stars</span></div>
+      </div>
+      <div class="card">
+        <b>Top repositories</b>
+        <ul>${top.map(r =>
+          `<li><a href="${r.html_url}">${r.name}</a> ★ ${r.stargazers_count}` +
+          `${r.language ? " · " + r.language : ""}</li>`).join("")}</ul>
+        <b>Languages:</b> ${langText}
+      </div>`;
+    status.textContent = "";
+  } catch (err) {
+    status.textContent = err.message;
+  }
+}
+
+lookup();
+</script>
+</body>
+</html>
