@@ -12,6 +12,16 @@ needed.
 Tip: share a profile with the `?user=` link, for example
 `?user=torvalds`, or use the **Copy link** button on the page.
 
+## Features
+
+- Followers, following, public repos, total stars and forks
+- **Compare two users** side by side (`?user=a&compare=b`)
+- Top repositories, sortable by stars, forks or recent updates
+- Language bars, recent public activity, and account age
+- **Copy Markdown** summary for pasting into a README
+- Light/dark theme and recent searches, remembered in your browser
+- Desktop window version with the same stats and comparison
+
 ## Web version
 
 Open the live demo above, or open `index.html` in a browser. Type a GitHub
@@ -19,6 +29,7 @@ username and press **Look up**. The page calls:
 
 - `GET https://api.github.com/users/{username}`
 - `GET https://api.github.com/users/{username}/repos`
+- `GET https://api.github.com/users/{username}/events/public`
 
 ## Desktop version
 
