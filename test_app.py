@@ -11,13 +11,15 @@ FAKE_USER = {
     "followers": 10,
     "following": 3,
     "public_repos": 4,
+    "created_at": "2011-01-25T18:44:36Z",
+    "location": "San Francisco",
 }
 
 FAKE_REPOS = [
-    {"name": "hello", "fork": False, "stargazers_count": 5, "language": "Python"},
-    {"name": "world", "fork": False, "stargazers_count": 2, "language": "Python"},
-    {"name": "site", "fork": False, "stargazers_count": 0, "language": "HTML"},
-    {"name": "forked", "fork": True, "stargazers_count": 99, "language": "Go"},
+    {"name": "hello", "fork": False, "stargazers_count": 5, "forks_count": 1, "language": "Python"},
+    {"name": "world", "fork": False, "stargazers_count": 2, "forks_count": 0, "language": "Python"},
+    {"name": "site", "fork": False, "stargazers_count": 0, "forks_count": 2, "language": "HTML"},
+    {"name": "forked", "fork": True, "stargazers_count": 99, "forks_count": 50, "language": "Go"},
 ]
 
 
@@ -34,6 +36,9 @@ class FetchStatsTest(unittest.TestCase):
         self.assertEqual(stats["login"], "octocat")
         self.assertEqual(stats["followers"], 10)
         self.assertEqual(stats["total_stars"], 7)  # fork's 99 stars excluded
+        self.assertEqual(stats["total_forks"], 3)
+        self.assertEqual(stats["joined"], "2011-01-25")
+        self.assertEqual(stats["location"], "San Francisco")
         self.assertEqual(stats["top_repos"][0], ("hello", 5))
         self.assertEqual(stats["languages"][0], ("Python", 2))
 
