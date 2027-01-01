@@ -92,6 +92,23 @@ function copyLink() {
 
 let lastProfile = null;
 
+function repoItem(r) {
+  return `<li><a href="${esc(r.html_url)}">${esc(r.name)}</a> ★ ${r.stargazers_count}` +
+    ` · forks ${r.forks_count}` +
+    `${r.language ? " · " + esc(r.language) : ""}` +
+    `${r.description ? `<br><span class="muted">${esc(r.description)}</span>` : ""}</li>`;
+}
+function sortRepos() {
+  if (!lastProfile) return;
+  const mode = document.getElementById("repoSort").value;
+  const key = mode === "forks" ? "forks_count" : "stargazers_count";
+  const sorted = [...lastProfile.own].sort((a, b) =>
+    mode === "recent"
+      ? new Date(b.updated_at) - new Date(a.updated_at)
+      : b[key] - a[key]).slice(0, 5);
+  document.getElementById("repoList").innerHTML = sorted.map(repoItem).join("");
+}
+
 function renderRecent() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem("gps-recent") || "[]"); } catch (err) {}
@@ -257,10 +274,13 @@ async function lookup() {
       ${activityHtml}
       <div class="card">
         <b>Top repositories</b>
-        <ul>${top.map(r =>
-          `<li><a href="${esc(r.html_url)}">${esc(r.name)}</a> ★ ${r.stargazers_count}` +
-          `${r.language ? " · " + esc(r.language) : ""}` +
-          `${r.description ? `<br><span class="muted">${esc(r.description)}</span>` : ""}</li>`).join("")}</ul>
+        <select id="repoSort" onchange="sortRepos()" aria-label="Sort repositories"
+                style="float:right;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px">
+          <option value="stars">Most stars</option>
+          <option value="forks">Most forks</option>
+          <option value="recent">Recently updated</option>
+        </select>
+        <ul id="repoList">${top.map(repoItem).join("")}</ul>
       </div>
       <div class="card">
         <b>Languages</b>
