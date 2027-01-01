@@ -235,6 +235,7 @@ async function lookup() {
     const langTotal = langEntries.reduce((sum, [, n]) => sum + n, 0) || 1;
     const joined = new Date(user.created_at).toLocaleDateString("en-GB",
       { day: "numeric", month: "short", year: "numeric" });
+    const ageYears = Math.floor((Date.now() - new Date(user.created_at)) / 31557600000);
 
     let activityHtml = "";
     try {
@@ -258,7 +259,8 @@ async function lookup() {
           <div>
             <b>${esc(user.name || user.login)}</b><br>
             <a href="${esc(user.html_url)}">@${esc(user.login)}</a>
-            <span class="muted">· joined ${joined}</span>
+            <span class="muted">· joined ${joined} (${ageYears} yr on GitHub)</span>
+            ${user.type === "Organization" ? '<span class="muted">· Organization</span>' : ""}
             ${user.bio ? `<br>${esc(user.bio)}` : ""}
             ${user.location ? `<br><span class="muted">${esc(user.location)}</span>` : ""}
           </div>
@@ -289,7 +291,11 @@ async function lookup() {
             <span class="bar"><i style="width:${Math.round(n / langTotal * 100)}%"></i></span>
             <span class="muted">${n}</span></div>`).join("") || '<p class="muted">No language data.</p>'}
       </div>`;
-    status.textContent = "";
+    try {
+      const rl = await getJSON(`${API}/rate_limit`);
+      const core = rl.resources.core;
+      status.textContent = `GitHub API: ${core.remaining}/${core.limit} requests left this hour.`;
+    } catch (err) { status.textContent = ""; }
   } catch (err) {
     status.textContent = err.message;
   }
