@@ -46,6 +46,22 @@ def fetch_stats(username):
     }
 
 
+def format_comparison(a, b):
+    rows = [
+        ("Followers", a["followers"], b["followers"]),
+        ("Following", a["following"], b["following"]),
+        ("Public repos", a["public_repos"], b["public_repos"]),
+        ("Total stars", a["total_stars"], b["total_stars"]),
+        ("Total forks", a["total_forks"], b["total_forks"]),
+    ]
+    lines = [f"Comparison: @{a['login']} vs @{b['login']}", ""]
+    for label, va, vb in rows:
+        mark_a = " *" if va > vb else ""
+        mark_b = " *" if vb > va else ""
+        lines.append(f"{label}: {va}{mark_a}  vs  {vb}{mark_b}")
+    return "\n".join(lines)
+
+
 def format_stats(stats):
     lines = [
         f"{stats['name']} (@{stats['login']})",
@@ -66,12 +82,15 @@ def format_stats(stats):
 def main():
     window = tk.Tk()
     window.title("GitHub Profile Stats")
-    window.geometry("420x420")
+    window.geometry("460x560")
 
     tk.Label(window, text="GitHub username:", font=("Arial", 12)).pack(pady=(14, 4))
     entry = tk.Entry(window, font=("Arial", 14), justify="center")
     entry.insert(0, "pabotido")
     entry.pack()
+    tk.Label(window, text="Compare with (optional):", font=("Arial", 12)).pack(pady=(10, 4))
+    compare_entry = tk.Entry(window, font=("Arial", 14), justify="center")
+    compare_entry.pack()
 
     output = tk.Label(window, text="", font=("Consolas", 11),
                       justify="left", anchor="nw")
@@ -84,7 +103,12 @@ def main():
         output.config(text="Loading…")
         window.update_idletasks()
         try:
-            output.config(text=format_stats(fetch_stats(username)))
+            stats = fetch_stats(username)
+            text = format_stats(stats)
+            other = compare_entry.get().strip()
+            if other and other.lower() != username.lower():
+                text += "\n\n" + format_comparison(stats, fetch_stats(other))
+            output.config(text=text)
         except urllib.error.HTTPError as err:
             output.config(text="User not found." if err.code == 404
                           else f"GitHub API error: {err.code}")
