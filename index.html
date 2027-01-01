@@ -31,6 +31,10 @@
           align-items: center; margin: 6px 0; font-size: 14px; }
   .bar { background: #21262d; border-radius: 6px; height: 10px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: #238636; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px; text-align: right; border-bottom: 1px solid #30363d; }
+  th:first-child, td:first-child { text-align: left; color: #8b949e; }
+  td.win { color: #3fb950; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -44,6 +48,12 @@
            onkeydown="if (event.key === 'Enter') lookup()">
     <button onclick="lookup()">Look up</button>
     <button class="secondary" onclick="copyLink()" title="Copy a link to this profile">Copy link</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input id="compare" placeholder="Compare with another username (optional)"
+           aria-label="Compare with another username"
+           onkeydown="if (event.key === 'Enter') lookup()">
+    <button class="secondary" onclick="lookup()">Compare</button>
   </div>
   <p id="status"></p>
   <div id="result"></div>
@@ -67,26 +77,60 @@ async function getJSON(url) {
 
 function copyLink() {
   const name = document.getElementById("username").value.trim();
-  const url = location.origin + location.pathname + "?user=" + encodeURIComponent(name);
+  const compareName = document.getElementById("compare").value.trim();
+  const params = new URLSearchParams({ user: name });
+  if (compareName) params.set("compare", compareName);
+  const url = location.origin + location.pathname + "?" + params.toString();
   navigator.clipboard.writeText(url).then(() => {
     document.getElementById("status").textContent = "Link copied: " + url;
   });
 }
 
+async function fetchProfile(name) {
+  const user = await getJSON(`${API}/users/${encodeURIComponent(name)}`);
+  const repos = await getJSON(
+    `${API}/users/${encodeURIComponent(name)}/repos?per_page=100&sort=updated`);
+  const own = repos.filter(r => !r.fork);
+  return {
+    user,
+    own,
+    stars: own.reduce((sum, r) => sum + r.stargazers_count, 0),
+    forks: own.reduce((sum, r) => sum + r.forks_count, 0),
+  };
+}
+
+function compareCard(a, b) {
+  const rows = [
+    ["Followers", a.user.followers, b.user.followers],
+    ["Following", a.user.following, b.user.following],
+    ["Public repos", a.user.public_repos, b.user.public_repos],
+    ["Total stars", a.stars, b.stars],
+    ["Total forks", a.forks, b.forks],
+  ];
+  const cell = (value, other) =>
+    `<td class="${value > other ? "win" : ""}">${value}</td>`;
+  return `<div class="card"><b>Comparison</b>
+    <table>
+      <tr><th></th><th>@${esc(a.user.login)}</th><th>@${esc(b.user.login)}</th></tr>
+      ${rows.map(([label, va, vb]) =>
+        `<tr><td>${label}</td>${cell(va, vb)}${cell(vb, va)}</tr>`).join("")}
+    </table></div>`;
+}
+
 async function lookup() {
   const name = document.getElementById("username").value.trim();
+  const compareName = document.getElementById("compare").value.trim();
   const status = document.getElementById("status");
   const result = document.getElementById("result");
   if (!name) return;
   status.textContent = "Loading…";
   result.innerHTML = "";
-  history.replaceState(null, "", "?user=" + encodeURIComponent(name));
+  const params = new URLSearchParams({ user: name });
+  if (compareName) params.set("compare", compareName);
+  history.replaceState(null, "", "?" + params.toString());
   try {
-    const user = await getJSON(`${API}/users/${encodeURIComponent(name)}`);
-    const repos = await getJSON(
-      `${API}/users/${encodeURIComponent(name)}/repos?per_page=100&sort=updated`);
-    const own = repos.filter(r => !r.fork);
-    const stars = own.reduce((sum, r) => sum + r.stargazers_count, 0);
+    const profile = await fetchProfile(name);
+    const { user, own, stars } = profile;
     const top = [...own].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 5);
     const langs = {};
     own.forEach(r => { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
@@ -94,6 +138,11 @@ async function lookup() {
     const langTotal = langEntries.reduce((sum, [, n]) => sum + n, 0) || 1;
     const joined = new Date(user.created_at).toLocaleDateString("en-GB",
       { day: "numeric", month: "short", year: "numeric" });
+
+    let compareHtml = "";
+    if (compareName && compareName.toLowerCase() !== name.toLowerCase()) {
+      compareHtml = compareCard(profile, await fetchProfile(compareName));
+    }
 
     result.innerHTML = `
       <div class="card">
@@ -114,6 +163,7 @@ async function lookup() {
         <div><b>${user.public_repos}</b><span>Public repos</span></div>
         <div><b>${stars}</b><span>Total stars</span></div>
       </div>
+      ${compareHtml}
       <div class="card">
         <b>Top repositories</b>
         <ul>${top.map(r =>
@@ -134,8 +184,9 @@ async function lookup() {
   }
 }
 
-const initial = new URLSearchParams(location.search).get("user");
-if (initial) document.getElementById("username").value = initial;
+const query = new URLSearchParams(location.search);
+if (query.get("user")) document.getElementById("username").value = query.get("user");
+if (query.get("compare")) document.getElementById("compare").value = query.get("compare");
 lookup();
 </script>
 </body>
