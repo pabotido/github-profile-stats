@@ -92,6 +92,27 @@ function copyLink() {
 
 let lastProfile = null;
 
+function renderRecent() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("gps-recent") || "[]"); } catch (err) {}
+  document.getElementById("recent").innerHTML = list.length
+    ? '<span class="muted">Recent:</span> ' + list.map(name =>
+        `<button class="secondary" style="padding:4px 10px;margin:2px" onclick="quickLookup('${esc(name)}')">${esc(name)}</button>`).join("")
+    : "";
+}
+function rememberSearch(name) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("gps-recent") || "[]"); } catch (err) {}
+  list = [name, ...list.filter(n => n.toLowerCase() !== name.toLowerCase())].slice(0, 5);
+  try { localStorage.setItem("gps-recent", JSON.stringify(list)); } catch (err) {}
+  renderRecent();
+}
+function quickLookup(name) {
+  document.getElementById("username").value = name;
+  lookup();
+}
+renderRecent();
+
 function applyTheme(light) {
   document.body.classList.toggle("light", light);
   document.getElementById("themeBtn").textContent = light ? "Dark theme" : "Light theme";
@@ -188,6 +209,7 @@ async function lookup() {
   try {
     const profile = await fetchProfile(name);
     lastProfile = profile;
+    rememberSearch(profile.user.login);
     const { user, own, stars } = profile;
     const top = [...own].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 5);
     const langs = {};
