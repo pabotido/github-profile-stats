@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub Profile Stats</title>
+<meta name="description" content="Look up any GitHub user: followers, repos, total stars, top repositories and languages, live from the GitHub REST API.">
 <style>
   body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3;
          margin: 0; display: flex; justify-content: center; padding: 24px; }
@@ -11,19 +12,25 @@
   h1 { font-size: 22px; }
   .row { display: flex; gap: 8px; }
   input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #30363d;
-          background: #161b22; color: inherit; font-size: 16px; }
+          background: #161b22; color: inherit; font-size: 16px; min-width: 0; }
   button { padding: 10px 18px; border-radius: 8px; border: 0; cursor: pointer;
            background: #238636; color: #fff; font-size: 16px; }
+  button.secondary { background: #21262d; border: 1px solid #30363d; }
   .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px;
           padding: 16px; margin-top: 16px; }
   .head { display: flex; gap: 14px; align-items: center; }
   img { width: 64px; height: 64px; border-radius: 50%; }
+  .muted { color: #8b949e; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
   .stats b { display: block; font-size: 20px; }
   .stats span { color: #8b949e; font-size: 12px; }
   li { margin: 6px 0; }
   a { color: #58a6ff; text-decoration: none; }
   #status { color: #8b949e; min-height: 20px; }
+  .lang { display: grid; grid-template-columns: 110px 1fr 32px; gap: 8px;
+          align-items: center; margin: 6px 0; font-size: 14px; }
+  .bar { background: #21262d; border-radius: 6px; height: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #238636; }
 </style>
 </head>
 <body>
@@ -33,14 +40,22 @@
      <a href="https://docs.github.com/en/rest">GitHub REST API</a> — no token needed.</p>
   <div class="row">
     <input id="username" value="pabotido" placeholder="GitHub username"
+           aria-label="GitHub username"
            onkeydown="if (event.key === 'Enter') lookup()">
     <button onclick="lookup()">Look up</button>
+    <button class="secondary" onclick="copyLink()" title="Copy a link to this profile">Copy link</button>
   </div>
   <p id="status"></p>
   <div id="result"></div>
 </main>
 <script>
 const API = "https://api.github.com";
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
 
 async function getJSON(url) {
   const res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
@@ -50,6 +65,14 @@ async function getJSON(url) {
   return res.json();
 }
 
+function copyLink() {
+  const name = document.getElementById("username").value.trim();
+  const url = location.origin + location.pathname + "?user=" + encodeURIComponent(name);
+  navigator.clipboard.writeText(url).then(() => {
+    document.getElementById("status").textContent = "Link copied: " + url;
+  });
+}
+
 async function lookup() {
   const name = document.getElementById("username").value.trim();
   const status = document.getElementById("status");
@@ -57,6 +80,7 @@ async function lookup() {
   if (!name) return;
   status.textContent = "Loading…";
   result.innerHTML = "";
+  history.replaceState(null, "", "?user=" + encodeURIComponent(name));
   try {
     const user = await getJSON(`${API}/users/${encodeURIComponent(name)}`);
     const repos = await getJSON(
@@ -66,17 +90,21 @@ async function lookup() {
     const top = [...own].sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 5);
     const langs = {};
     own.forEach(r => { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
-    const langText = Object.entries(langs).sort((a, b) => b[1] - a[1])
-      .map(([l, n]) => `${l} (${n})`).join(", ") || "—";
+    const langEntries = Object.entries(langs).sort((a, b) => b[1] - a[1]);
+    const langTotal = langEntries.reduce((sum, [, n]) => sum + n, 0) || 1;
+    const joined = new Date(user.created_at).toLocaleDateString("en-GB",
+      { day: "numeric", month: "short", year: "numeric" });
 
     result.innerHTML = `
       <div class="card">
         <div class="head">
-          <img src="${user.avatar_url}" alt="">
+          <img src="${esc(user.avatar_url)}" alt="">
           <div>
-            <b>${user.name || user.login}</b><br>
-            <a href="${user.html_url}">@${user.login}</a>
-            ${user.bio ? `<br>${user.bio}` : ""}
+            <b>${esc(user.name || user.login)}</b><br>
+            <a href="${esc(user.html_url)}">@${esc(user.login)}</a>
+            <span class="muted">· joined ${joined}</span>
+            ${user.bio ? `<br>${esc(user.bio)}` : ""}
+            ${user.location ? `<br><span class="muted">${esc(user.location)}</span>` : ""}
           </div>
         </div>
       </div>
@@ -89,9 +117,16 @@ async function lookup() {
       <div class="card">
         <b>Top repositories</b>
         <ul>${top.map(r =>
-          `<li><a href="${r.html_url}">${r.name}</a> ★ ${r.stargazers_count}` +
-          `${r.language ? " · " + r.language : ""}</li>`).join("")}</ul>
-        <b>Languages:</b> ${langText}
+          `<li><a href="${esc(r.html_url)}">${esc(r.name)}</a> ★ ${r.stargazers_count}` +
+          `${r.language ? " · " + esc(r.language) : ""}` +
+          `${r.description ? `<br><span class="muted">${esc(r.description)}</span>` : ""}</li>`).join("")}</ul>
+      </div>
+      <div class="card">
+        <b>Languages</b>
+        ${langEntries.map(([lang, n]) => `
+          <div class="lang"><span>${esc(lang)}</span>
+            <span class="bar"><i style="width:${Math.round(n / langTotal * 100)}%"></i></span>
+            <span class="muted">${n}</span></div>`).join("") || '<p class="muted">No language data.</p>'}
       </div>`;
     status.textContent = "";
   } catch (err) {
@@ -99,6 +134,8 @@ async function lookup() {
   }
 }
 
+const initial = new URLSearchParams(location.search).get("user");
+if (initial) document.getElementById("username").value = initial;
 lookup();
 </script>
 </body>
