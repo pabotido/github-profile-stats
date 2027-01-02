@@ -255,7 +255,7 @@ async function lookup() {
     result.innerHTML = `
       <div class="card">
         <div class="head">
-          <img src="${esc(user.avatar_url)}" alt="">
+          <img src="${esc(user.avatar_url)}" alt="${esc(user.login)} avatar">
           <div>
             <b>${esc(user.name || user.login)}</b><br>
             <a href="${esc(user.html_url)}">@${esc(user.login)}</a>
