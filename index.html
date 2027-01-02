@@ -73,9 +73,9 @@ function esc(text) {
 
 async function getJSON(url) {
   const res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
-  if (res.status === 404) { const who = decodeURIComponent(path.split("/")[2] || ""); throw new Error(who ? "User \"" + who + "\" was not found. Check the spelling and try again." : "Not found."); }
-  if (res.status === 403) throw new Error("GitHub API rate limit reached, try again later.");
-  if (!res.ok) throw new Error("GitHub API error: " + res.status);
+  if (res.status === 404) { const who = decodeURIComponent((url.match(/users\/([^/?]+)/) || [])[1] || ""); throw new Error(who ? "User \"" + who + "\" was not found. Check the spelling and try again." : "Not found."); }
+  if (res.status === 403 || res.status === 429) { const reset = res.headers.get("x-ratelimit-reset"); const when = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : null; throw new Error("GitHub API rate limit reached." + (when ? " Try again after " + when + "." : " Try again later.")); }
+  if (!res.ok) throw new Error("GitHub API error " + res.status + ". Please try again in a moment.");
   return res.json();
 }
 
