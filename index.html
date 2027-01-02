@@ -59,8 +59,8 @@
     <button class="secondary" onclick="lookup()">Compare</button>
     <button class="secondary" onclick="copyMarkdown()" title="Copy a Markdown summary for a README">Copy Markdown</button>
   </div>
-  <p id="status" role="status" aria-live="polite"></p>
-  <div id="result"></div>
+  <p id="status" role="status" aria-live="polite"></p><button type="button" id="retryBtn" class="secondary" hidden onclick="lookup()">Retry</button>
+  <div id="recent"></div><div id="result"></div>
 </main>
 <script>
 const API = "https://api.github.com";
@@ -73,9 +73,9 @@ function esc(text) {
 
 async function getJSON(url) {
   const res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
-  if (res.status === 404) throw new Error("User not found.");
-  if (res.status === 403) throw new Error("GitHub API rate limit reached, try again later.");
-  if (!res.ok) throw new Error("GitHub API error: " + res.status);
+  if (res.status === 404) { const who = decodeURIComponent((url.match(/users\/([^/?]+)/) || [])[1] || ""); throw new Error(who ? "User \"" + who + "\" was not found. Check the spelling and try again." : "Not found."); }
+  if (res.status === 403 || res.status === 429) { const reset = res.headers.get("x-ratelimit-reset"); const when = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : null; throw new Error("GitHub API rate limit reached." + (when ? " Try again after " + when + "." : " Try again later.")); }
+  if (!res.ok) throw new Error("GitHub API error " + res.status + ". Please try again in a moment.");
   return res.json();
 }
 
@@ -218,7 +218,7 @@ async function lookup() {
   const status = document.getElementById("status");
   const result = document.getElementById("result");
   if (!name) return;
-  status.textContent = "Loading…";
+  status.textContent = "Loading..."; document.getElementById("retryBtn").hidden = true;
   result.innerHTML = "";
   const params = new URLSearchParams({ user: name });
   if (compareName) params.set("compare", compareName);
@@ -297,7 +297,7 @@ async function lookup() {
       status.textContent = `GitHub API: ${core.remaining}/${core.limit} requests left this hour.`;
     } catch (err) { status.textContent = ""; }
   } catch (err) {
-    status.textContent = err.message;
+    status.textContent = err instanceof TypeError ? "Network error: could not reach the GitHub API. Check your connection and retry." : err.message; document.getElementById("retryBtn").hidden = false;
   }
 }
 
