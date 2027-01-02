@@ -288,7 +288,7 @@ async function lookup() {
         <b>Languages</b>
         ${langEntries.map(([lang, n]) => `
           <div class="lang"><span>${esc(lang)}</span>
-            <span class="bar"><i style="width:${Math.round(n / langTotal * 100)}%"></i></span>
+            <span class="bar" role="img" aria-label="${esc(lang)}: ${Math.round(n / langTotal * 100)}% of repositories"><i style="width:${Math.round(n / langTotal * 100)}%"></i></span>
             <span class="muted">${n}</span></div>`).join("") || '<p class="muted">No language data.</p>'}
       </div>`;
     try {
