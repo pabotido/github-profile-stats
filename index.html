@@ -59,7 +59,7 @@
     <button class="secondary" onclick="lookup()">Compare</button>
     <button class="secondary" onclick="copyMarkdown()" title="Copy a Markdown summary for a README">Copy Markdown</button>
   </div>
-  <p id="status" role="status" aria-live="polite"></p>
+  <p id="status" role="status" aria-live="polite"></p><button type="button" id="retryBtn" class="secondary" hidden onclick="lookup()">Retry</button>
   <div id="result"></div>
 </main>
 <script>
@@ -73,7 +73,7 @@ function esc(text) {
 
 async function getJSON(url) {
   const res = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
-  if (res.status === 404) throw new Error("User not found.");
+  if (res.status === 404) { const who = decodeURIComponent(path.split("/")[2] || ""); throw new Error(who ? "User \"" + who + "\" was not found. Check the spelling and try again." : "Not found."); }
   if (res.status === 403) throw new Error("GitHub API rate limit reached, try again later.");
   if (!res.ok) throw new Error("GitHub API error: " + res.status);
   return res.json();
@@ -218,7 +218,7 @@ async function lookup() {
   const status = document.getElementById("status");
   const result = document.getElementById("result");
   if (!name) return;
-  status.textContent = "Loading…";
+  status.textContent = "Loading..."; document.getElementById("retryBtn").hidden = true;
   result.innerHTML = "";
   const params = new URLSearchParams({ user: name });
   if (compareName) params.set("compare", compareName);
