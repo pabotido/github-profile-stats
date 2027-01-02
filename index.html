@@ -60,7 +60,7 @@
     <button class="secondary" onclick="copyMarkdown()" title="Copy a Markdown summary for a README">Copy Markdown</button>
   </div>
   <p id="status" role="status" aria-live="polite"></p><button type="button" id="retryBtn" class="secondary" hidden onclick="lookup()">Retry</button>
-  <div id="result"></div>
+  <div id="recent"></div><div id="result"></div>
 </main>
 <script>
 const API = "https://api.github.com";
@@ -297,7 +297,7 @@ async function lookup() {
       status.textContent = `GitHub API: ${core.remaining}/${core.limit} requests left this hour.`;
     } catch (err) { status.textContent = ""; }
   } catch (err) {
-    status.textContent = err.message;
+    status.textContent = err instanceof TypeError ? "Network error: could not reach the GitHub API. Check your connection and retry." : err.message; document.getElementById("retryBtn").hidden = false;
   }
 }
 
